@@ -24,6 +24,7 @@
 | `AbilitySystem/Abilities/Enemy/GAS_SearchForTarget` | `UGAS_SearchForTarget` | [服务端索敌、移动与攻击](AbilitySystem/SearchForTarget.md) |
 | `AbilitySystem/AbilityTasks/GAS_WaitGameplayEvent` | `UGAS_WaitGameplayEvent` | [接收攻击结束事件](AbilitySystem/WaitGameplayEvent.md) |
 | `GameObjects/GAS_Projectile` | `AGAS_Projectile` | [远程投射物、玩家重叠伤害与蓝图设置](GameObjects/Projectile.md) |
+| `Notifies/GAS_MeleeAttack` | `UGAS_MeleeAttack` | [近战扫掠与命中事件](Notifies/MeleeAttack.md) |
 | `Utils/GAS_BlueprintLibrary` | `UGAS_BlueprintLibrary` | [方向枚举、判定与名称映射](Utils/BlueprintLibrary.md) |
 
 ## 非类文件与关系索引
@@ -38,6 +39,8 @@
 | 生命值监听、死亡能力、效果和动画 | [死亡蓝图设置](AbilitySystem/DeathBlueprints.md) |
 | 近战与远程攻击资产、通知检测 | [敌人攻击蓝图](AbilitySystem/EnemyAttackBlueprints.md) |
 | 初始化、重置与玩家伤害的 Gameplay Effects | [属性效果设置](AbilitySystem/GameplayEffects.md) |
+
+玩家受击与 Cue 配置见 [PlayerImpactCues](AbilitySystem/PlayerImpactCues.md)。
 
 ## 类间职责关系
 

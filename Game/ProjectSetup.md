@@ -96,11 +96,15 @@ Blueprints/
       GA_GAS_ListebForHealthChange.uasset
       PlayerAbilities/
         GA_GAS_LitenForKillScored.uasset
+        GA_GAS_PlayerImpactCues.uasset
         GA_GAS_Primary.uasset
         GA_Secondary.uasset
         GA_Teriary.uasset
+    GameplayCues/
+      GC_HitReact.uasset
     GameplayEffects/
       Enemy/
+        GE_Enemy_Melee_Damage.uasset
         GE_Enemy_Ranged_Damage.uasset
       GE_Death.uasset
       GE_Initialize_Attributes.uasset
@@ -136,6 +140,7 @@ Blueprints/
       Anim/
         AM_GAS_Primary_A.uasset
         AM_GAS_Primary_B.uasset
+        AM_Player_HitReact.uasset
         Primary_A.uasset
         Primary_B.uasset
       BP_GAS_PlayerCharacter.uasset

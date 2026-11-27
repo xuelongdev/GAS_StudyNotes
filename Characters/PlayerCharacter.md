@@ -156,7 +156,7 @@ flowchart TD
 
 ## BP_GAS_PlayerCharacter 的蓝图设置
 
-资产路径为 `/Game/GAS_Learning/Blueprints/Characters/Player/BP_GAS_PlayerCharacter`，父类为 `AGAS_PlayerCharacter`。类默认值的 `InitializeAttributesEffect` 指向 `GE_Initialize_Attributes`，`StartupAbilities` 依次为 `GA_GAS_Primary`、`GA_Secondary`、`GA_Teriary`、`GA_GAS_ListebForHealthChange`、`GA_GAS_LitenForKillScored`。
+资产路径为 `/Game/GAS_Learning/Blueprints/Characters/Player/BP_GAS_PlayerCharacter`，父类为 `AGAS_PlayerCharacter`。类默认值的 `InitializeAttributesEffect` 指向 `GE_Initialize_Attributes`，`StartupAbilities` 依次为 `GA_GAS_Primary`、`GA_Secondary`、`GA_Teriary`、`GA_GAS_LitenForKillScored`、`GA_GAS_PlayerImpactCues`。
 
 蓝图的 `BP_GAS_WidgetComponent` 组件设为 Screen，Widget Class 为 `BP_PlayerStatsWidget`，开启 Draw at Desired Size。组件的 `AttributeMap` 保存 Health 对 MaxHealth、Mana 对 MaxMana 两组映射。
 

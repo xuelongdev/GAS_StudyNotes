@@ -13,9 +13,9 @@
 
 两项攻击资产均保存 EndAttack 标签。随机蒙太奇数组、事件目标与结束分支的引脚连线待核验。
 
-## AN_MeleeAttack
+## AN_MeleeAttack 与原生通知
 
-`Notifies/AN_MeleeAttack` 继承 `UAnimNotifyState`。保存的默认 Socket 为 `FX_Trail_01_R`，球形检测半径为 60。函数图包括 `Received_NotifyTick` 与 `BP_PerformSphereTrace`，含 `GetOwner`、`GetSocketTransform`、`GetForwardVector`、`SphereTraceMulti` 及向量运算节点。
+`Notifies/AN_MeleeAttack` 继承 `UGAS_MeleeAttack`。保存的默认 Socket 为 `FX_Trail_01_R`，球形检测半径为 60。函数图包括 `Received_NotifyTick` 与 `BP_PerformSphereTrace`，含 `GetOwner`、`GetSocketTransform`、`GetForwardVector`、`SphereTraceMulti` 及向量运算节点。
 
 `Characters/Enemy/Anim/Melee/AM_Attack_Melee_1` 中有一个该通知的实例。通知窗口、检测起终点、忽略列表、命中去重和伤害应用连线待核验。
 
@@ -33,3 +33,5 @@ flowchart TD
 ```
 
 两类敌人的动画资产分别位于 `Characters/Enemy/Anim/Melee` 和 `Characters/Enemy/Anim/Ranged`。参见 [索敌能力](SearchForTarget.md)、[敌人角色](../Characters/EnemyCharacter.md) 和 [投射物](../GameObjects/Projectile.md)。
+
+近战能力图保存了 `WaitGameplayEvent`、`SendDamageEventToPlayer`、`HasMatchingGameplayTag` 与 `GAS_Tags.SetByCaller.Melee`。具体命中回调、伤害量及重复命中的处理连线待核验。原生通知的扫描与事件发送见 [UGAS_MeleeAttack](../Notifies/MeleeAttack.md)。

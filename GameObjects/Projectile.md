@@ -17,34 +17,29 @@
 
 ## NotifyActorBeginOverlap
 
-函数先执行父类重叠回调，将 `OtherActor` 转为 `AGAS_PlayerCharacter`，检查玩家是否存活、是否持有 ASC，再用 `HasAuthority()` 检查投射物自身的网络权限。随后用目标玩家的 ASC 创建上下文和等级 1 的效果 Spec。
+函数先执行父类重叠回调，将 `OtherActor` 转为 `AGAS_PlayerCharacter`，检查玩家是否存活、是否持有 ASC，再用 `HasAuthority()` 检查投射物自身的网络权限。随后构造事件数据，Instigator 为投射物 Owner，Target 为命中玩家，再调用工具函数处理事件与伤害。
 
-以下摘自 `GAS_Projectile.cpp` 的 `NotifyActorBeginOverlap()`，保留上下文创建至销毁部分，省略空行。
+以下摘自 `GAS_Projectile.cpp` 的 `NotifyActorBeginOverlap()`，保留 Payload 到销毁的部分，省略空行。
 
 ```cpp
-FGameplayEffectContextHandle ContextHandle = AbilitySystemComponent->MakeEffectContext();
-FGameplayEffectSpecHandle SpecHandle = AbilitySystemComponent->MakeOutgoingSpec(DamageEffect,1.f,ContextHandle);
-UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle,GAS_Tags::SetByCaller::Projectile,-Damage);
-AbilitySystemComponent->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+FGameplayEventData Payload;
+Payload.Instigator = GetOwner();
+Payload.Target = PlayerCharacter;
+UGAS_BlueprintLibrary::SendDamageEventToPlayer(PlayerCharacter, DamageEffect, Payload,GAS_Tags::SetByCaller::Projectile,Damage);
 SpawnImpactEffects();
 Destroy();
 ```
 
-当前代码直接解引用 Spec 数据，效果类引用与 Spec 有效性依赖运行时配置。代码以 `GAS_Tags.SetByCaller.Projectile` 将 `-Damage` 写入 Spec。蓝图默认效果使用同名 Data Tag，未覆写 Damage 时本次修饰量为 -25。效果上下文由目标 ASC 创建，代码未显式写入射手的 Instigator，因此击杀归属应结合运行时上下文核验。
-
 ```mermaid
 flowchart TD
-    overlap["本端 NotifyActorBeginOverlap"] -->|"父类执行后转型 OtherActor"| player{"目标为存活玩家？"}
-    player -->|"否"| stop["返回"]
-    player -->|"是，取得目标 ASC"| authority{"ASC 有效且投射物 HasAuthority？"}
-    authority -->|"否"| stop
-    authority -->|"是，由目标 ASC 创建上下文与等级 1 Spec"| spec["DamageEffect Spec"]
-    spec -->|"写入 SetByCaller.Projectile = -Damage 后应用"| apply["ApplyGameplayEffectSpecToSelf"]
-    apply -->|"应用调用返回后"| impact["SpawnImpactEffects：蓝图事件"]
-    impact -->|"事件调用返回后"| destroy["Destroy 投射物"]
-    health["Health 变化"] -->|"已订阅的角色与 UI 接收"| callback["死亡判断与控件刷新"]
-    apply -->|"按效果修饰 Health"| health
+    overlap["NotifyActorBeginOverlap"] -->|"目标为存活玩家，ASC 有效且 HasAuthority"| payload["Payload：Owner 为 Instigator，玩家为 Target"]
+    payload -->|"传入 Damage 与 Projectile DataTag"| helper["SendDamageEventToPlayer"]
+    helper -->|"先选择并发送玩家受击或死亡事件，再应用效果"| target["玩家 ASC"]
+    helper -->|"调用返回后"| impact["SpawnImpactEffects"]
+    impact -->|"随后"| destroy["Destroy"]
 ```
+
+Payload 的 Instigator 依赖生成节点的 Owner 赋值。工具函数中的效果上下文另由目标 ASC 创建，击杀归属需核验效果上下文中的 Instigator。
 
 ## BP_GAS_Projectile 的设置
 

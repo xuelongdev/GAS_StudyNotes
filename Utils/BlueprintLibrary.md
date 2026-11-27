@@ -6,14 +6,14 @@
 
 `EHitDirection : uint8` 标记为 `UENUM(BlueprintType)`，枚举值依次为 Left、Right、Forward、Back。
 
-`UGAS_BlueprintLibrary` 继承 `UBlueprintFunctionLibrary`，没有成员变量或自定义构造函数。两个 public 静态函数均为 `BlueprintPure`：
+`UGAS_BlueprintLibrary` 继承 `UBlueprintFunctionLibrary`，没有成员变量或自定义构造函数。方向相关的两个 public 静态函数标记为 `BlueprintPure`：
 
 | 声明 | 输入与返回值 |
 | --- | --- |
 | `GetHitDirection(const FVector& TargetForward, const FVector& ToInstigator)` | 接收目标前向和指向发起者的向量，返回 EHitDirection |
 | `GetHitDirectionName(const EHitDirection& HitDirection)` | 接收枚举，返回 FName |
 
-函数本身不保存状态、不取得 Actor，也不播放动画。
+方向函数直接使用传入的向量和枚举。
 
 ## GetHitDirection：点积与前后判定
 
@@ -109,3 +109,31 @@ flowchart TD
 ```
 
 参见 [玩家的 Actor Tag](../Characters/PlayerCharacter.md) 和 [索敌能力](../AbilitySystem/SearchForTarget.md)。
+
+## SendDamageEventToPlayer
+
+公开的 BlueprintCallable 静态函数接收 Target、DamageEffect、Payload、DataTag 和 Damage。它要求目标是存活的 GAS 角色，并取得自定义属性集，以当前 Health 减 Damage 的结果选择玩家 Death 或 HitReact 事件。
+
+以下摘自 `GAS_BlueprintLibrary.cpp` 的该函数，保留事件选择和发送部分以及后续 ASC 检查。
+
+```cpp
+const bool bLethal = AttributeSet->GetHealth() - Damage <= 0.f;
+const FGameplayTag EventTag = bLethal ? GAS_Tags::Events::Player::Death : GAS_Tags::Events::Player::HitReact;
+UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag,Payload);
+UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
+if (!TargetASC) return;
+```
+
+事件发送早于效果应用。函数随后用目标 ASC 创建等级 1 的 Spec，写入 DataTag 对应的 -Damage，再应用到自身。传入 Payload 用于事件，效果上下文则由目标 ASC 独立创建。致死判断按传入 Damage 计算，最终属性值还取决于效果配置。
+
+```mermaid
+flowchart TD
+    caller["调用者提供 Target、效果、Payload、DataTag、Damage"] -->|"目标存活且有属性集"| lethal{"Health 减 Damage 小于等于零？"}
+    lethal -->|"是"| death["向目标发送 Events.Player.Death"]
+    lethal -->|"否"| hit["向目标发送 Events.Player.HitReact"]
+    death -->|"发送后检查目标 ASC"| asc["创建效果上下文与等级 1 Spec"]
+    hit -->|"发送后检查目标 ASC"| asc
+    asc -->|"写入 SetByCaller 为 -Damage"| apply["ApplyGameplayEffectSpecToSelf"]
+```
+
+投射物在服务端重叠检查后调用本函数，近战蓝图也保存该函数节点。函数自身的执行端由调用者决定。参见 [投射物](../GameObjects/Projectile.md) 和 [近战通知](../Notifies/MeleeAttack.md)。

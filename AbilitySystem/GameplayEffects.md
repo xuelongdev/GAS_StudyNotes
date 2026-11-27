@@ -7,6 +7,7 @@
 | `GE_Initialize_Attributes` | Health、MaxHealth、Mana、MaxMana | Override | 各 100，无曲线行 |
 | `GE_ResetAttributes` | Health、MaxHealth、MaxMana | Override | 各 100，无曲线行 |
 | `GE_ResetAttributes` | Mana | Override | 99，无曲线行 |
+| `Enemy/GE_Enemy_Melee_Damage` | Health | AddBase | SetByCaller，Data Tag 为 GAS_Tags.SetByCaller.Melee |
 | `Enemy/GE_Enemy_Ranged_Damage` | Health | AddBase | SetByCaller，Data Tag 为 GAS_Tags.SetByCaller.Projectile |
 | `Player/GE_PlayerDamage` | Health | AddBase | 系数 -1，曲线表 `Player/CT_PlayerDamage` 的 `Primary` 行 |
 
@@ -26,4 +27,4 @@ flowchart TD
 
 参见 [角色基类](../Characters/CharacterBase.md)、[主攻击](Primary.md) 和 [属性集](AttributeSet.md)。
 
-远程投射物的默认效果为 `Enemy/GE_Enemy_Ranged_Damage`，由目标玩家 ASC 创建等级 1 的 Spec 并应用到自身。投射物将 `-Damage` 写入 SetByCaller，C++ 默认 Damage 为 25，生成节点可覆写它。参见 [投射物类](../GameObjects/Projectile.md)。
+远程投射物的默认效果为 `Enemy/GE_Enemy_Ranged_Damage`，由伤害工具函数发送玩家事件后，以目标 ASC 创建等级 1 的 Spec 并应用到自身。投射物将 `-Damage` 写入 SetByCaller，C++ 默认 Damage 为 25，生成节点可覆写它。参见 [投射物类](../GameObjects/Projectile.md)。

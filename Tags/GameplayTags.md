@@ -28,7 +28,7 @@
 | --- | --- |
 | `Events::KillScored` | `GAS_Tags.Events.KillScored` |
 | `Events::Enemy::EndAttack` | `GAS_Tags.Events.Enemy.EndAttack` |
-| `Events::Player::Primary` | `GAS_Tags.Events.Primary` |
+| `Events::Player::Primary` | `GAS_Tags.Events.Player.Primary` |
 | `Events::Enemy::HitReact` | `GAS_Tags.Events.Enemy.HitReact` |
 
 摘自 `GAS_Tags.cpp`，仅保留外层 `GAS_Tags` 内部 `Events::Player` 的完整命名空间定义：
@@ -36,11 +36,13 @@
 ```cpp
 namespace Player
 {
-    UE_DEFINE_GAMEPLAY_TAG_COMMENT(Primary, "GAS_Tags.Events.Primary", "Tag for the Player Primary Event");
+    UE_DEFINE_GAMEPLAY_TAG_COMMENT(Primary, "GAS_Tags.Events.Player.Primary", "Tag for the Player Primary Event.");
+    UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GAS_Tags.Events.Player.HitReact", "Tag for the Player HitReact Event.");
+    UE_DEFINE_GAMEPLAY_TAG_COMMENT(Death, "GAS_Tags.Events.Player.Death", "Tag for the Player Death Event.");
 }
 ```
 
-C++ 命名空间含 `Player`，实际注册字符串不含 `.Player`。事件 Primary 与能力 Primary 是不同标签；Enemy.HitReact 的能力和事件字符串也不同。
+C++ 命名空间含 `Player`，实际注册字符串包含 `.Player`。事件 Primary 与能力 Primary 是不同标签；Enemy.HitReact 的能力和事件字符串也不同。
 
 `UGAS_Primary::SendHitReactEventToActors()` 直接使用 `Events::Enemy::HitReact`，为目标数组逐项发送受击事件，Payload.Instigator 为当前 Avatar。`Events::Player::Primary` 当前只有注册，没有对应的自定义 C++ 发送调用。目标能力的监听与触发配置仍需核验，见 [事件关系索引](../AbilitySystem/GameplayEvents.md)。
 
@@ -55,8 +57,8 @@ C++ 命名空间含 `Player`，实际注册字符串不含 `.Player`。事件 Pr
 ```cpp
 namespace Enemy
 {
-    UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attack, "GAS_Tags.Abilities.Enemy.Attack", "Tag for the Enemy Attack Ability");
-    UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GAS_Tags.Abilities.Enemy.HitReact", "Tag for the Enemy HitReact Ability");
+    UE_DEFINE_GAMEPLAY_TAG_COMMENT(Attack, "GAS_Tags.Abilities.Enemy.Attack", "Tag for the Enemy Attack Ability.");
+    UE_DEFINE_GAMEPLAY_TAG_COMMENT(HitReact, "GAS_Tags.Abilities.Enemy.HitReact", "Tag for the Enemy HitReact Ability.");
 }
 ```
 
@@ -89,3 +91,15 @@ UE 5.6 的输入检索路径使用 `Spec.Ability->GetAssetTags().HasAll(...)`；
 ## SetByCaller 命名空间
 
 `GAS_Tags::SetByCaller::Projectile` 注册字符串为 `GAS_Tags.SetByCaller.Projectile`。投射物用它写入 `-Damage`，`GE_Enemy_Ranged_Damage` 的 Health 修饰量以此为 Data Tag 读取数值。参见 [投射物](../GameObjects/Projectile.md)。
+
+## 玩家伤害与近战事件
+
+| C++ 变量 | 注册字符串 | 消费位置 |
+| --- | --- | --- |
+| GAS_Tags::SetByCaller::Melee | GAS_Tags.SetByCaller.Melee | 近战伤害效果与蓝图调用 |
+| GAS_Tags::Events::Enemy::MeleeTraceHit | GAS_Tags.Events.Enemy.MeleeTraceHit | 原生近战通知向攻击者发送 |
+| GAS_Tags::Events::Player::HitReact | GAS_Tags.Events.Player.HitReact | 伤害工具函数的非致死分支 |
+| GAS_Tags::Events::Player::Death | GAS_Tags.Events.Player.Death | 伤害工具函数的致死分支 |
+| GameplayCue::HitReact | GameplayCue.HitReact | GC_HitReact 的 Cue 标识 |
+
+玩家 Primary 事件也已使用 Player 层级。通知与等待节点必须引用相同字符串。

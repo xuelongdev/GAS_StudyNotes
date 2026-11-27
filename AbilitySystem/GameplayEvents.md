@@ -13,7 +13,7 @@
 | UGAS_BlueprintLibrary | 按点积 / 叉积判定方向，将枚举映射为名称 | [方向工具](../Utils/BlueprintLibrary.md) |
 | UGAS_GameplayAbility | 转交激活参数，按开关显示能力名，不自行解析 Payload | [能力基类](GameplayAbility.md) |
 
-Primary 输入标签与事件标签不同。当前 C++ 发送的是 `GAS_Tags.Events.Enemy.HitReact`，通过独立 Tag 参数传递；Payload 显式填写 `Instigator` 为发起能力的 Avatar。Player.Primary 的事件字符串为 `GAS_Tags.Events.Primary`，不含 `.Player`，当前没有直接发送该标签的自定义 C++ 调用。
+Primary 输入标签与事件标签不同。当前 C++ 发送的是 `GAS_Tags.Events.Enemy.HitReact`，通过独立 Tag 参数传递；Payload 显式填写 `Instigator` 为发起能力的 Avatar。Player.Primary 的事件字符串为 `GAS_Tags.Events.Player.Primary`，包含 `.Player`，当前没有直接发送该标签的自定义 C++ 调用。
 
 ## 已实现与待核验连接
 
@@ -51,13 +51,13 @@ flowchart TD
 
 ## 主攻击蒙太奇的通知设置
 
-`/Game/GAS_Learning/Blueprints/Characters/Player/Anim` 下的 `AM_GAS_Primary_A` 与 `AM_GAS_Primary_B` 均保存 `AN_SendEventToActor` 通知实例，其 `EventTag` 为 `GAS_Tags.Events.Primary`。
+`/Game/GAS_Learning/Blueprints/Characters/Player/Anim` 下的 `AM_GAS_Primary_A` 与 `AM_GAS_Primary_B` 均保存 `AN_SendEventToActor` 通知实例，其 `EventTag` 为 `GAS_Tags.Events.Player.Primary`。
 
 `/Game/GAS_Learning/Blueprints/Notifies/AN_SendEventToActor` 的父类为 `UAnimNotify`。`Received_Notify` 图保存了 `GetOwner`、`GetAbilitySystemComponent` 和 `SendGameplayEventToActor` 节点。通知执行端、发送目标与能力等待节点的引脚连线待核验。
 
 ```mermaid
 flowchart TD
-    montages["AM_GAS_Primary_A / B"] -->|"保存 AN_SendEventToActor 实例及 EventTag"| notify["GAS_Tags.Events.Primary"]
+    montages["AM_GAS_Primary_A / B"] -->|"保存 AN_SendEventToActor 实例及 EventTag"| notify["GAS_Tags.Events.Player.Primary"]
     notify -.->|"Received_Notify 的执行与目标引脚待核验"| send["SendGameplayEventToActor 节点"]
     send -.->|"等待事件的执行端与连接待核验"| wait["GA_GAS_Primary.WaitGameplayEvent"]
 ```
@@ -67,7 +67,9 @@ flowchart TD
 ```mermaid
 flowchart TD
     attack["服务端远程攻击能力"] -.->|"生成节点与时机待核验"| projectile["BP_GAS_Projectile"]
-    projectile -->|"服务端重叠存活玩家时"| effect["目标 ASC 应用 GE_Enemy_Ranged_Damage"]
+    projectile -->|"服务端重叠存活玩家时"| helper["SendDamageEventToPlayer"]
+    helper -->|"先发送玩家 HitReact 或 Death 事件"| signal["目标玩家 ASC 事件接收"]
+    helper -->|"事件发送后应用效果"| effect["目标 ASC 应用 GE_Enemy_Ranged_Damage"]
     effect -->|"Health 按 -Damage 修改，值经 ASC 变化委托送达"| health["角色生命值回调与 UI 刷新"]
     effect -->|"效果执行后满足击杀条件时"| kill["AttributeSet 发送 KillScored"]
     kill -.->|"上下文 Instigator 与射手归属待运行核验"| listener["击杀监听能力"]

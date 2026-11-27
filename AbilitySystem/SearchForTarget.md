@@ -22,7 +22,7 @@ WaitGameplayEventTask->EventReceived.AddDynamic(this,&ThisClass::EndAttackEventR
 WaitGameplayEventTask->StartActivation();
 ```
 
-`Search()` 先按 Actor Tag 与距离选一个最近对象，再检查其类型与 `IsAlive()`。若最近对象死亡，本次搜索回到延时，距离查询本身未过滤存活状态，因而可能反复选到同一个对象。
+`FindClosestActorWithTag()` 会先过滤非 GAS 角色和已死亡对象，再按距离选目标。`Search()` 随后复查弱引用与存活状态，目标无效时重新等待。
 
 `MoveToTargetAndAttack()` 检查敌人存活、控制器与目标引用，用 `AcceptanceRadius` 创建 `UAITask_MoveTo`，绑定 `OnMoveTaskFinished`，再调用 `ConditionalPerformMove()`。`AttackTarget()` 只按路径结果分支。成功后调用蓝图转向，以 `GetTimelineLength()` 的返回值为延时。延时结束后由 `Attack()` 按 Enemy.Attack 尝试激活。
 
