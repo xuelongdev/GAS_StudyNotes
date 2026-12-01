@@ -1,6 +1,6 @@
 # 属性初始化、重置与伤害效果
 
-以下设置来自 `/Game/GAS_Learning/Blueprints/AbilitySystem/GameplayEffects` 下资产的类默认对象。三个效果均使用 `ScalableFloat` 修饰量。其类默认对象未保存 `DurationPolicy` 覆写，沿用 UE 5.6 `UGameplayEffect` 的 Instant 默认值。
+以下设置来自 `/Game/GAS_Learning/Blueprints/AbilitySystem/GameplayEffects` 下资产的类默认对象。初始化、重置和玩家伤害使用 `ScalableFloat`，两种敌人伤害使用 `SetByCaller`。初始化、重置和玩家伤害的类默认对象未保存 `DurationPolicy` 覆写，沿用 UE 5.6 `UGameplayEffect` 的 Instant 默认值。
 
 | 资产 | 属性 | 运算 | 保存的修饰量 |
 | --- | --- | --- | --- |
@@ -28,3 +28,31 @@ flowchart TD
 参见 [角色基类](../Characters/CharacterBase.md)、[主攻击](Primary.md) 和 [属性集](AttributeSet.md)。
 
 远程投射物的默认效果为 `Enemy/GE_Enemy_Ranged_Damage`，由伤害工具函数发送玩家事件后，以目标 ASC 创建等级 1 的 Spec 并应用到自身。投射物将 `-Damage` 写入 SetByCaller，C++ 默认 Damage 为 25，生成节点可覆写它。参见 [投射物类](../GameObjects/Projectile.md)。
+
+## 为什么初始化用 Override，扣血用 AddBase
+
+初始化和重置关心的是执行后属性应有的数值。例如敌人还剩 30 点基础生命时，重置效果用 Override 写入 100，重复执行仍是 100。若把这一项改为 AddBase 并保留修饰量 100，第一次重置就会把基础生命加到 130。`GE_ResetAttributes` 单独把 Mana 写为 99、MaxMana 写为 100；资产能确认这两个值，无法从中判断选择 99 的设计原因。
+
+投射物每次命中需要传入本次的伤害量。以基础生命 80、Damage 25、没有其他修饰为例，工具函数写入 -25，远程效果的 AddBase 使生命变为 55。若只将运算改成 Override，同一个 -25 就成了要写入的生命值。
+
+摘自 `Source/GAS_Learning/Utils/GAS_BlueprintLibrary.cpp` 的 `SendDamageEventToPlayer()`，第 99～107 行，省略空行。
+
+```cpp
+UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
+if (!TargetASC) return;
+FGameplayEffectContextHandle ContextHandle = TargetASC->MakeEffectContext();
+FGameplayEffectSpecHandle SpecHandle = TargetASC->MakeOutgoingSpec(DamageEffect,1.f,ContextHandle);
+UAbilitySystemBlueprintLibrary::AssignTagSetByCallerMagnitude(SpecHandle, DataTag, -Damage);
+TargetASC->ApplyGameplayEffectSpecToSelf(*SpecHandle.Data.Get());
+```
+
+```mermaid
+flowchart TD
+    hit["服务端：投射物与存活玩家重叠"] -->|"传入正数 Damage 和 Projectile 标签"| helper["SendDamageEventToPlayer"]
+    helper -->|"按 Health 减 Damage 判断是否致命"| event["先向玩家发送 Death 或 HitReact"]
+    event -->|"调用返回且目标 ASC 有效，创建 Spec"| spec["将负伤害写入该 Spec 的 Projectile 标签"]
+    spec -->|"远程 GE 用相同 Data Tag 读取修饰量，执行 AddBase"| hp["服务端目标 Health"]
+    hp -->|"属性值复制到客户端时"| rep["客户端 OnRep_Health 通知本端 ASC"]
+```
+
+远程 GE 的 Data Tag 必须与投射物传入的 `GAS_Tags.SetByCaller.Projectile` 一致。若误选近战的 `Melee`，远程 GE 就取不到刚写入的 -25。受击事件在创建 Spec 之前已经发送，所以排查“有受击反应却没扣预期血量”时，还要核对效果资产里的 Data Tag。

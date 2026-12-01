@@ -23,7 +23,7 @@ void UGAS_AttributeWidget::OnAttributeChange(const TTuple<FGameplayAttribute, FG
 }
 ```
 
-每次刷新时，控件都从传入的属性集读取当前值和上限。蓝图事件负责计算比例、设置文本和更新进度条。
+每次刷新时，控件都从传入的属性集读取当前值和上限，再将二者传给蓝图事件。
 
 ```mermaid
 flowchart TD
@@ -48,3 +48,9 @@ flowchart TD
 | BP_PlayerStatsWidget | 资产引用 BP_HealthBar 与 BP_ManaBar |
 
 血条和法力条的事件图都保存了 `BP_OnAttributeChange`、`SafeDivide` 和 `SetPercent` 节点。具体引脚连线待编辑器核验。
+
+### 为什么血条还要指定 MaxAttribute
+
+血条的 `Attribute = Health` 和 `MaxAttribute = MaxHealth` 共同决定它订阅哪一组数值。`MatchesAttributes()` 要求两个字段分别等于角色组件 `AttributeMap` 中的键和值。若组件仍配 Health / MaxHealth，却把血条的 MaxAttribute 选成 MaxMana，匹配会在首次刷新之前失败。这个血条既收不到组件传来的初值，也不会注册后续变化回调。
+
+匹配成功后，组件同时监听 Health 和 MaxHealth。假设客户端本地读到 Health 为 50，MaxHealth 从 100 提高到 200，即使 Health 没变，上限的委托也会让控件重新读取整对数值。按当前值除以上限计算，血量占比就从 50% 变为 25%。这是该组输入对应的比例；实际进度条如何接收计算结果，仍以事件图引脚为准。

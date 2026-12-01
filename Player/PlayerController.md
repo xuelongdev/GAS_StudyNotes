@@ -105,16 +105,26 @@ CurPawn->AddMovementInput(ForwardDirection, MovementVector.Y);
 CurPawn->AddMovementInput(RightDirection, MovementVector.X);
 ```
 
-因此输入 Y 对应前后、X 对应左右，方向由控制器的水平朝向决定。实际键位到这两个轴的转换由 Input Mapping Context 决定。
+单独按下一个方向键时，原始键值落在 X 轴，值为 +1。`Move()` 却用输入 Y 驱动前向、输入 X 驱动右向，这正是 `IMC_Movement` 给四个键配不同 Modifier 的原因。
+
+| 单独按键 | 修饰后的 IA_Move (X, Y) | 在当前控制器朝向下的移动 |
+| --- | --- | --- |
+| W | (0, +1) | Swizzle 将 X 换到 Y，沿前向走 |
+| S | (0, -1) | 换到 Y 再取反，向后退 |
+| A | (-1, 0) | 保留 X 轴并取反，向左走 |
+| D | (+1, 0) | 原始正 X 已对应向右，无需修饰 |
+
+若只移除 W 的 Swizzle，按 W 仍会触发 `Move()`，但会和 D 一样向右走。如果鼠标仍能触发主能力，而移动、视角和跳跃都没有响应，则应先看本地玩家是否已添加 `IMC_Movement`：这三种键位都在该 Context 内，能力键用的是另一个 Context。
 
 `Look()` 将输入 X 交给 `AddYawInput()`，Y 交给 `AddPitchInput()`。`Jump()` 和 `StopJumping()` 取得当前 `ACharacter` 后直接调用角色跳跃 API；当前跳跃没有走 GAS 能力路径。
 
 ```mermaid
 flowchart TD
-    input["Enhanced Input：已绑定 Action"] -->|"Move.Triggered"| move["Move：读取 FVector2D"]
+    keys["本地玩家：W / S / A / D"] -->|"IMC_Movement 按键修饰，生成二维值"| action["IA_Move"]
+    action -->|"Move.Triggered：传入二维值"| move["Move：读取 FVector2D"]
     move -->|"取得 Controller Yaw，计算前向与右向"| directions["水平移动方向"]
     directions -->|"输入 Y 沿前向，输入 X 沿右向"| movement["Pawn.AddMovementInput"]
-    input -->|"Look.Triggered"| look["Look：读取 FVector2D"]
+    input["本地 Enhanced Input：其他已绑定 Action"] -->|"Look.Triggered"| look["Look：读取 FVector2D"]
     look -->|"X 传给 AddYawInput，Y 传给 AddPitchInput"| rotation["更新 Controller 控制旋转"]
     rotation -->|"作为后续移动方向的 Yaw 来源"| directions
     rotation -->|"弹簧臂使用 Pawn 控制旋转"| camera["CameraBoom 与跟随摄像机"]

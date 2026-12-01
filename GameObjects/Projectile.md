@@ -55,6 +55,21 @@ Payload 的 Instigator 依赖生成节点的 Owner 赋值。工具函数中的�
 | Mesh.BodyInstance.CollisionProfileName | OverlapAll |
 | Mesh.BodyInstance.ObjectType | WorldStatic |
 
+### 为什么 Mesh 用 Query Only 和 OverlapAll
+
+伤害入口是 `NotifyActorBeginOverlap()`。Mesh 作为根组件随投射物移动，Query Only 让它参加碰撞查询，足以检测重叠，无需开启刚体物理模拟。`Config/DefaultEngine.ini` 中的 OverlapAll 对 Pawn 配置了 Overlap。WorldStatic 是这套预设给 Mesh 的对象类型，玩家组件会用它来选择自己的通道响应；投射物的飞行仍由 ProjectileMovement 驱动。
+
+若把 Mesh 的 Collision Enabled 改为 No Collision，它就无法通过这条路径报告玩家重叠。排查时还要看玩家身上实际相交的组件：双方都需要开启 Generate Overlap Events，且对彼此对象类型的最终响应须允许重叠。当前资产的预设能确认投射物一侧的配置，具体哪一对组件在运行中产生回调仍待验证。
+
+```mermaid
+flowchart TD
+    mesh["投射物 Mesh：Query Only，OverlapAll"] -.->|"与玩家组件形成有效重叠并产生事件，运行时待核验"| begin["NotifyActorBeginOverlap"]
+    begin -->|"玩家存活、ASC 有效，服务端投射物通过权限检查"| damage["SendDamageEventToPlayer"]
+    begin -->|"复制到客户端的投射物没有 Authority"| skip["返回，跳过本次伤害处理"]
+```
+
+Initial Life Span 的 10 秒给未命中玩家的投射物设定了清理时间。有效命中会在回调末尾直接调用 `Destroy()`；若一路都没命中，投射物仍可在寿命到期时被清理。
+
 蓝图覆盖 `SpawnImpactEffects`，图中保存 `SpawnEmitterAtLocation`、`K2_GetComponentLocation` 与 `K2_GetComponentToWorld` 节点，并引用 `P_Dragon_Fireball_Projectile`。C++ 在服务端效果应用后调用该事件。表现是否通过其他节点转发至客户端，以及粒子参数连线待核验。
 
 远程攻击能力保存投射物类引用及生成节点，也包含 `K2_HasAuthority`、`GetSocketTransform`、`GetForwardVector` 和 `MakeRotFromX` 节点。生成端、Socket 名、位置旋转、Owner、Instigator 和 Damage 引脚均待核验。
