@@ -11,7 +11,7 @@
 | `Enemy/GE_Enemy_Ranged_Damage` | Health | AddBase | SetByCaller，Data Tag 为 GAS_Tags.SetByCaller.Projectile |
 | `Player/GE_PlayerDamage` | Health | AddBase | 系数 -1，曲线表 `Player/CT_PlayerDamage` 的 `Primary` 行 |
 
-玩家蓝图与敌人基蓝图的 `InitializeAttributesEffect` 均指向初始化效果。敌人基蓝图还保存 `ResetAttributesEffect = GE_ResetAttributes`，近战与远程派生蓝图继承该设置。玩家蓝图的默认对象未保存该重置效果字段。C++ 初始化与重置均创建等级 1 的 Spec，并应用到自身 ASC。
+玩家蓝图与敌人基蓝图均保存 `InitializeAttributesEffect = GE_Initialize_Attributes` 和 `ResetAttributesEffect = GE_ResetAttributes`，近战与远程派生蓝图继承敌人基蓝图的设置。C++ 初始化与重置均创建等级 1 的 Spec，并应用到自身 ASC。
 
 计算伤害修饰量时，先按效果 Spec 的等级从 `Primary` 曲线取值，再乘以 -1。主攻击蓝图保存了 `GetAbilityLevel`、`MakeOutgoingSpec` 和 `BP_ApplyGameplayEffectSpecToTarget` 节点，等级和目标引脚、曲线具体点值仍待核验。
 
@@ -35,7 +35,7 @@ flowchart TD
 
 投射物每次命中需要传入本次的伤害量。以基础生命 80、Damage 25、没有其他修饰为例，工具函数写入 -25，远程效果的 AddBase 使生命变为 55。若只将运算改成 Override，同一个 -25 就成了要写入的生命值。
 
-摘自 `Source/GAS_Learning/Utils/GAS_BlueprintLibrary.cpp` 的 `SendDamageEventToPlayer()`，第 99～107 行，省略空行。
+摘自 `Source/GAS_Learning/Utils/GAS_BlueprintLibrary.cpp` 的 `SendDamageEventToPlayer()`，第 100～108 行，省略空行。
 
 ```cpp
 UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();

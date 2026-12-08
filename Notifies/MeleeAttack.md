@@ -23,6 +23,7 @@
 ```cpp
 const FGameplayTag Tag = GAS_Tags::Events::Enemy::MeleeTraceHit;
 FGameplayEventData Payload;
+Payload.Instigator = MeshComp->GetOwner();
 Payload.Target = PlayerCharacter;
 Payload.ContextHandle = ContextHandle;
 UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(MeshComp->GetOwner(),Tag,Payload);
@@ -34,7 +35,7 @@ UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(MeshComp->GetOwner(),Ta
 flowchart TD
     tick["本端 NotifyTick"] -->|"MeshComp 与 Owner 有效"| trace["PerformSphereTrace"]
     trace -->|"逐条命中，要求 ASC 与存活 GAS 角色"| context["上下文添加 HitResult"]
-    context -->|"Target 为命中角色"| payload["MeleeTraceHit Payload"]
+    context -->|"保留 HitResult，Instigator 为攻击者，Target 为命中角色"| payload["MeleeTraceHit Payload"]
     payload -->|"发送给攻击者 Mesh Owner"| receiver["攻击者 ASC"]
     receiver -.->|"等待事件和伤害参数引脚待核验"| ability["GA_GAS_Attack_Melee"]
 ```

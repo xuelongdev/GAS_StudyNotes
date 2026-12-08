@@ -101,5 +101,6 @@ UE 5.6 的输入检索路径使用 `Spec.Ability->GetAssetTags().HasAll(...)`；
 | GAS_Tags::Events::Player::HitReact | GAS_Tags.Events.Player.HitReact | 伤害工具函数的非致死分支 |
 | GAS_Tags::Events::Player::Death | GAS_Tags.Events.Player.Death | 伤害工具函数的致死分支 |
 | GameplayCue::HitReact | GameplayCue.HitReact | GC_HitReact 的 Cue 标识 |
+| GameplayCue::BurstImpact | GameplayCue.BurstImpact | 已在原生代码注册，当前玩家受击分支仍执行 GameplayCue.HitReact，见[受击 Cue](../AbilitySystem/PlayerImpactCues.md) |
 
 玩家 Primary 事件也已使用 Player 层级。通知与等待节点必须引用相同字符串。

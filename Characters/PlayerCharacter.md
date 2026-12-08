@@ -156,7 +156,11 @@ flowchart TD
 
 ## BP_GAS_PlayerCharacter 的蓝图设置
 
-资产路径为 `/Game/GAS_Learning/Blueprints/Characters/Player/BP_GAS_PlayerCharacter`，父类为 `AGAS_PlayerCharacter`。类默认值的 `InitializeAttributesEffect` 指向 `GE_Initialize_Attributes`，`StartupAbilities` 依次为 `GA_GAS_Primary`、`GA_Secondary`、`GA_Teriary`、`GA_GAS_LitenForKillScored`、`GA_GAS_PlayerImpactCues`。
+资产路径为 `/Game/GAS_Learning/Blueprints/Characters/Player/BP_GAS_PlayerCharacter`，父类为 `AGAS_PlayerCharacter`。`StartupAbilities` 依次为 `GA_GAS_Primary`、`GA_Secondary`、`GA_Teriary`、`GA_GAS_LitenForKillScored`、`GA_GAS_PlayerImpactCues`、`GA_GAS_Death_Player`。
+
+对照参考工程提交 `bcc72b4` 的父版本，原先的数组到 `GA_GAS_PlayerImpactCues` 为止。把玩家死亡能力放入数组后，服务端占有角色时会为它创建能力 Spec。后续按 Death 标签请求激活时，ASC 才有这个玩家专用的候选项。若漏配最后一项，受击监听仍可收到事件，但仅靠这份启动数组无法激活玩家死亡能力。该能力使用的蒙太奇见[死亡蓝图](../AbilitySystem/DeathBlueprints.md)。
+
+同一旧版本只保存了初始化效果。当前的 `InitializeAttributesEffect` 指向 `GE_Initialize_Attributes`，`ResetAttributesEffect` 指向 `GE_ResetAttributes`。两处要分别填写，因为出生时的 `InitializeAttributes()` 和复活流程可调用的 `ResetAttributes()` 各读自己的字段。后者首先用 `checkf` 检查重置效果；仅填初始化效果不能通过这项检查。两个效果的数值也有区别，出生 Mana 为 100，应用重置效果后为 99。参见[属性效果](../AbilitySystem/GameplayEffects.md)。
 
 蓝图的 `BP_GAS_WidgetComponent` 组件设为 Screen，Widget Class 为 `BP_PlayerStatsWidget`，开启 Draw at Desired Size。组件的 `AttributeMap` 保存 Health 对 MaxHealth、Mana 对 MaxMana 两组映射。
 
@@ -165,7 +169,8 @@ flowchart TD
 ```mermaid
 flowchart TD
     player["BP_GAS_PlayerCharacter 默认值"] -->|"InitializeAttributesEffect"| ge["GE_Initialize_Attributes"]
-    player -->|"StartupAbilities 数组，服务端授予时读取"| spec["Primary / Secondary / Teriary / 生命值监听 / 击杀监听"]
+    player -->|"StartupAbilities 数组，服务端授予时读取"| spec["三个主动能力、击杀监听、PlayerImpactCues、玩家死亡能力"]
+    player -->|"ResetAttributes 调用时按该字段创建 Spec"| reset["GE_ResetAttributes"]
     player -->|"Screen 组件的 Widget Class"| ui["BP_PlayerStatsWidget"]
     imc["IMC_Abilities"] -->|"L 映射"| action["IA_LevelUpAbility"]
     action -.->|"输入事件至 RPC 引脚待核验"| rpc["LevelUpAbility：Run on Server，Unreliable"]

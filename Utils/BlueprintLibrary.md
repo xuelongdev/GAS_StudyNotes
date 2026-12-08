@@ -112,13 +112,14 @@ flowchart TD
 
 ## SendDamageEventToPlayer
 
-公开的 BlueprintCallable 静态函数接收 Target、DamageEffect、Payload、DataTag 和 Damage。它要求目标是存活的 GAS 角色，并取得自定义属性集，以当前 Health 减 Damage 的结果选择玩家 Death 或 HitReact 事件。
+公开的 BlueprintCallable 静态函数接收 Target、DamageEffect、按引用传入的 Payload、DataTag、Damage，以及默认值为 nullptr 的 OptionalParticleSystem。它要求目标是存活的 GAS 角色，并取得自定义属性集，以当前 Health 减 Damage 的结果选择玩家 Death 或 HitReact 事件。
 
 以下摘自 `GAS_BlueprintLibrary.cpp` 的该函数，保留事件选择和发送部分以及后续 ASC 检查。
 
 ```cpp
 const bool bLethal = AttributeSet->GetHealth() - Damage <= 0.f;
 const FGameplayTag EventTag = bLethal ? GAS_Tags::Events::Player::Death : GAS_Tags::Events::Player::HitReact;
+Payload.OptionalObject = OptionalParticleSystem;
 UAbilitySystemBlueprintLibrary::SendGameplayEventToActor(PlayerCharacter, EventTag,Payload);
 UAbilitySystemComponent* TargetASC = PlayerCharacter->GetAbilitySystemComponent();
 if (!TargetASC) return;
