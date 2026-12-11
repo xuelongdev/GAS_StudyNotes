@@ -95,12 +95,14 @@ Blueprints/
       GA_GAS_Death.uasset
       GA_GAS_ListebForHealthChange.uasset
       PlayerAbilities/
+        GA_GAS_Death_Player.uasset
         GA_GAS_LitenForKillScored.uasset
         GA_GAS_PlayerImpactCues.uasset
         GA_GAS_Primary.uasset
         GA_Secondary.uasset
         GA_Teriary.uasset
     GameplayCues/
+      GC_BurstImpact.uasset
       GC_HitReact.uasset
     GameplayEffects/
       Enemy/
@@ -111,6 +113,7 @@ Blueprints/
       GE_ResetAttributes.uasset
       Player/
         CT_PlayerDamage.uasset
+        GE_BlockHitReact.uasset
         GE_PlayerDamage.uasset
   Characters/
     Enemy/
@@ -165,6 +168,10 @@ Blueprints/
     BP_EnemyController.uasset
     BP_GAS_PlayerController.uasset
     BP_GAS_PlayerState.uasset
+FX/
+  BP_DeathCameraShake.uasset
+  BP_ImpactCameraShake.uasset
+  NS_Burst.uasset
 GameObjects/
   BP_GAS_Projectile.uasset
   Mesh/

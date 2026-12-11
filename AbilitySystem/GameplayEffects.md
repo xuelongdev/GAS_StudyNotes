@@ -56,3 +56,18 @@ flowchart TD
 ```
 
 远程 GE 的 Data Tag 必须与投射物传入的 `GAS_Tags.SetByCaller.Projectile` 一致。若误选近战的 `Melee`，远程 GE 就取不到刚写入的 -25。受击事件在创建 Spec 之前已经发送，所以排查“有受击反应却没扣预期血量”时，还要核对效果资产里的 Data Tag。
+
+## GE_BlockHitReact 为什么用 Infinite 和单层堆叠
+
+`/Game/GAS_Learning/Blueprints/AbilitySystem/GameplayEffects/Player/GE_BlockHitReact` 继承 `UGameplayEffect`。提交 `0b37028` 中的类默认值将 Duration Policy 设为 Infinite，目标标签组件的 Added 列表填写 `GAS_Tags.Abilities.BlockHitReact`。效果一旦成功应用，目标 ASC 就在效果有效期间持有这个标签。Infinite 让外部逻辑决定何时移除效果；若用于一段受击保护时间，结束这段时间的调用也需要有明确入口。
+
+Stacking Type 为 Aggregate by Target，Stack Limit Count 为 1。同一目标从不同来源收到同一种 GE 时共用堆叠上限，重复施加不会累加成多层；两名玩家各自在自己的 ASC 上计数。这适合表达“此目标当前带有受击阻止标记”。能否跳过受击动画，还取决于受击逻辑是否读取了这个标记。
+
+```mermaid
+flowchart LR
+    caller["应用入口与执行端"] -.->|"应用位置待核验"| effect["GE_BlockHitReact"]
+    effect -->|"生效期间由目标标签组件授予"| tag["目标 ASC 持有 BlockHitReact"]
+    tag -.->|"受击分支是否检查此标签待核验"| skip["跳过受击表现"]
+```
+
+当前参考工程中能核实标签注册和 GE 配置。玩家伤害函数仍按 Health 与 Damage 选择事件，已核对的玩家 Cue 图按事件执行；尚未定位应用、移除该效果或按此标签跳过受击的调用。客户端是否持有该标记及实际保护时长也待核验。
